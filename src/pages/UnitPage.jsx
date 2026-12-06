@@ -206,7 +206,17 @@ export default function UnitPage() {
     }
   };
 
-  const materials = Array.isArray(unit.materials) ? unit.materials : [];
+  const hasVideo = Boolean(unit.youtubeUrl || unit.videoUrl || unit.youtubeUrlTr);
+  // Units taught through slides have no video: their deck takes the video's
+  // place. Where a unit has both, the deck is listed with the other materials.
+  const materials = [
+    ...(Array.isArray(unit.materials) ? unit.materials : []),
+    ...(hasVideo && unit.presentationUrl
+      ? [{ title: `Presentation — ${unit.title}`, type: 'PDF', url: unit.presentationUrl }]
+      : [])
+  ];
+  const recordMaterialOpen = () =>
+    currentUser && recordInteraction(currentUser.uid, unit.id, 'materialOpens');
   const isCompleted = progress?.completed;
 
   const completionGateMessage = () => {
@@ -246,9 +256,34 @@ export default function UnitPage() {
           </div>
         </header>
 
+        {!hasVideo && unit.presentationUrl ? (
+          <section className="unit-section">
+            <h2><Icon name="slides" /> Presentation lesson</h2>
+            <div className="presentation-lesson">
+              <object
+                data={unit.presentationUrl}
+                type="application/pdf"
+                className="presentation-lesson__viewer"
+                aria-label={`Presentation — ${unit.title}`}
+              />
+              <div className="presentation-lesson__bar">
+                <p>This unit is taught through a slide presentation. Work through the slides, then continue with the notes and activity below.</p>
+                <a
+                  className="btn btn--primary"
+                  href={unit.presentationUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={recordMaterialOpen}
+                >
+                  <Icon name="slides" size={18} /> Open presentation
+                </a>
+              </div>
+            </div>
+          </section>
+        ) : (
         <section className="unit-section">
           <h2><Icon name="video" /> Video lesson</h2>
-          {(unit.youtubeUrl || unit.videoUrl || unit.youtubeUrlTr) ? (
+          {hasVideo ? (
             <VideoLesson
               youtubeUrl={unit.youtubeUrl}
               youtubeUrlTr={unit.youtubeUrlTr}
@@ -272,6 +307,7 @@ export default function UnitPage() {
             </div>
           )}
         </section>
+        )}
 
         {(unit.lessonNotes?.length || unit.transcript) && (
           <section className="unit-section" ref={notesRef} id="lesson-notes">
@@ -292,9 +328,7 @@ export default function UnitPage() {
                   description={m.description || materialTypeBlurb(m.type)}
                   url={m.url}
                   type={m.type || 'DOCUMENT'}
-                  onOpen={() =>
-                    currentUser && recordInteraction(currentUser.uid, unit.id, 'materialOpens')
-                  }
+                  onOpen={recordMaterialOpen}
                 />
               ))}
             </div>

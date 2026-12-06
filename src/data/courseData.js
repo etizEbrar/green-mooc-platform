@@ -168,6 +168,7 @@ export const units = [
     videoUrl: null,
     youtubeUrl: null, // PASTE_YOUTUBE_LINK_HERE — unlisted YouTube URL
     videoStatus: 'coming-soon',
+    presentationUrl: './assets/module-1/unit-1-2/presentation.pdf',
     materials: [
       { title: 'Learning support material — Circular Economy Principles and SME Readiness', type: 'PDF', url: './assets/module-1/unit-1-2/learning-material.pdf' },
       { title: 'Infographic — Circular Economy Principles and SME Readiness', type: 'PDF', url: './assets/module-1/unit-1-2/infographic.pdf' }
@@ -246,6 +247,7 @@ export const units = [
     videoUrl: null,
     youtubeUrl: null, // PASTE_YOUTUBE_LINK_HERE — unlisted YouTube URL
     videoStatus: 'coming-soon',
+    presentationUrl: './assets/module-1/unit-1-4/presentation.pdf',
     materials: [
       { title: 'Learning support material — The Twin Transition: Digitalisation and Sustainability', type: 'PDF', url: './assets/module-1/unit-1-4/learning-material.pdf' },
       { title: 'Infographic — The Twin Transition: Digitalisation and Sustainability', type: 'PDF', url: './assets/module-1/unit-1-4/infographic.pdf' }
@@ -328,6 +330,7 @@ export const units = [
     videoUrl: null,
     youtubeUrl: null, // PASTE_YOUTUBE_LINK_HERE — unlisted YouTube URL
     videoStatus: 'coming-soon',
+    presentationUrl: './assets/module-1/unit-1-5/presentation.pdf',
     materials: [
       { title: 'Learning support material — Competitiveness, Resilience and Green Skills for SMEs', type: 'PDF', url: './assets/module-1/unit-1-5/learning-material.pdf' },
       { title: 'Infographic — Competitiveness, Resilience and Green Skills for SMEs', type: 'PDF', url: './assets/module-1/unit-1-5/infographic.pdf' }
@@ -367,6 +370,7 @@ export const units = [
     videoUrl: null,
     youtubeUrl: null, // PASTE_YOUTUBE_LINK_HERE — unlisted YouTube URL
     videoStatus: 'coming-soon',
+    presentationUrl: './assets/module-2/unit-2-1/presentation.pdf',
     materials: [
       { title: 'Learning support material — Green Skills and Competences for SMEs', type: 'PDF', url: './assets/module-2/unit-2-1/learning-material.pdf' },
       { title: 'Infographic — Green Skills and Competences for SMEs', type: 'PDF', url: './assets/module-2/unit-2-1/infographic.pdf' }
@@ -497,6 +501,7 @@ export const units = [
     videoUrl: null,
     youtubeUrl: null, // PASTE_YOUTUBE_LINK_HERE — unlisted YouTube URL
     videoStatus: 'coming-soon',
+    presentationUrl: './assets/module-2/unit-2-2/presentation.pdf',
     materials: [
       { title: 'Learning support material — Roles and Responsibilities in the Green Transition', type: 'PDF', url: './assets/module-2/unit-2-2/learning-material.pdf' },
       { title: 'Infographic — Roles and Responsibilities in the Green Transition', type: 'PDF', url: './assets/module-2/unit-2-2/infographic.pdf' }
@@ -615,6 +620,7 @@ export const units = [
     videoUrl: null,
     youtubeUrl: null, // PASTE_YOUTUBE_LINK_HERE — unlisted YouTube URL
     videoStatus: 'coming-soon',
+    presentationUrl: './assets/module-2/unit-2-5/presentation.pdf',
     materials: [
       { title: 'Learning support material — From Skills to Action: Applying Green Practices in SMEs', type: 'PDF', url: './assets/module-2/unit-2-5/learning-material.pdf' },
       { title: 'Infographic — From Skills to Action: Applying Green Practices in SMEs', type: 'PDF', url: './assets/module-2/unit-2-5/infographic.pdf' }
@@ -645,7 +651,11 @@ export const units = [
     videoUrl: null,
     youtubeUrl: 'https://youtu.be/nTIpWinX2zk',
     videoStatus: 'available',
-    materials: [],
+    presentationUrl: './assets/module-3/unit-3-1/presentation.pdf',
+    materials: [
+      { title: 'Learning support material — Sustainability Strategy in SMEs', type: 'PDF', url: './assets/module-3/unit-3-1/learning-material.pdf' },
+      { title: 'Infographic — Sustainability Strategy in SMEs', type: 'PDF', url: './assets/module-3/unit-3-1/infographic.pdf' }
+    ],
     lessonNotes: [
       'Sustainability sits on a spectrum: **operational improvement** (cost-saving) → **strategic integration** (long-term competitive positioning). Most SMEs start operational and gradually move strategic.',
       'Five **strategic drivers** to scan for: market & customer expectations, regulatory developments, stakeholder expectations, cost & resource pressures, risk management.',
@@ -776,6 +786,7 @@ export const units = [
     videoUrl: null,
     youtubeUrl: 'https://youtu.be/tG1YCmfnXl8',
     videoStatus: 'available',
+    presentationUrl: './assets/module-3/unit-3-2/presentation.pdf',
     materials: [
       { title: 'Infographic — Governance, Leadership and Responsibility', type: 'IMAGE', url: './assets/module-3/unit-3-2/infographic.png' }
     ],
@@ -816,6 +827,7 @@ export const units = [
     videoUrl: null,
     youtubeUrl: 'https://youtu.be/2VdhveMD3No',
     videoStatus: 'available',
+    presentationUrl: './assets/module-3/unit-3-3/presentation.pdf',
     materials: [],
     lessonNotes: [
       'Five core **circular business model patterns**: (1) **Circular inputs** (recycled/renewable materials), (2) **Product life extension** (repair, refurbish), (3) **Product-as-a-service** (sell access not ownership), (4) **Sharing platforms**, (5) **Resource recovery** (turn waste into new value).',
@@ -931,6 +943,7 @@ export const units = [
     videoUrl: null,
     youtubeUrl: 'https://youtu.be/ZYMlbGDq0-4',
     videoStatus: 'available',
+    presentationUrl: './assets/module-3/unit-3-4/presentation.pdf',
     materials: [],
     lessonNotes: [
       'The **Social Circular Business Model Canvas (SCBMC)** extends the classic Business Model Canvas with environmental and social dimensions — making sustainability a structural element, not an afterthought.',
@@ -1200,6 +1213,7 @@ export const units = [
     videoUrl: null,
     youtubeUrl: null, // PASTE_YOUTUBE_LINK_HERE — unlisted YouTube URL
     videoStatus: 'coming-soon',
+    presentationUrl: './assets/module-4/unit-4-2/presentation.pdf',
     materials: [
       { title: 'Learning support material — Energy Efficiency and Renewable Energy Basics', type: 'PDF', url: './assets/module-4/unit-4-2/learning-material.pdf' },
       { title: 'Infographic — Energy Efficiency and Renewable Energy Basics', type: 'PDF', url: './assets/module-4/unit-4-2/infographic.pdf' }
@@ -1434,7 +1448,10 @@ export const units = [
     videoUrl: null,
     youtubeUrl: 'https://youtu.be/Ia5lGdxm_x4',
     videoStatus: 'available',
-    materials: [],
+    materials: [
+      { title: 'Learning support material — Circular Operations in SMEs', type: 'PDF', url: './assets/module-5/unit-5-1/learning-material.pdf' },
+      { title: 'Infographic — Circular Operations in SMEs', type: 'PDF', url: './assets/module-5/unit-5-1/infographic.pdf' }
+    ],
     lessonNotes: [
       'Every operational process has a **linear shape** by default: take inputs → use them → produce outputs (some intended, some waste). Mapping it is the first step to redesign.',
       'Three circular levers to apply to any process: **REUSE** (by-products as inputs), **REDUCE** (better cutting, less packaging, fewer defects), **IMPROVE** (more efficient steps).',
@@ -1468,7 +1485,10 @@ export const units = [
     videoUrl: null,
     youtubeUrl: 'https://youtu.be/9NkNs0mBblg',
     videoStatus: 'available',
-    materials: [],
+    materials: [
+      { title: 'Learning support material — Eco-design and Sustainable Materials', type: 'PDF', url: './assets/module-5/unit-5-2/learning-material.pdf' },
+      { title: 'Infographic — Eco-design and Sustainable Materials', type: 'PDF', url: './assets/module-5/unit-5-2/infographic.pdf' }
+    ],
     lessonNotes: [
       '**Eco-design** = designing products and services so they have less environmental impact across their full life cycle: materials, production, use, repair, end-of-life.',
       'Audit four dimensions: **Durability** (built to last vs designed for replacement), **Reparability** (modular, spare parts, affordable repair), **Materials** (recycled, renewable, non-toxic), **Waste** (production + end-of-life).',
@@ -1639,20 +1659,21 @@ export const units = [
     videoStatus: 'available',
     materials: [],
     lessonNotes: [
-      '**This unit’s full source materials are still being finalised by the CREDIT consortium.** The reflection prompts below let you start thinking about responsible AI/data use until the full content is published.',
-      'Realistic first AI use cases for SMEs: predictive maintenance, route optimisation, demand forecasting, document classification, energy-pattern detection.',
-      'AI is **not free of footprint**: training and inference consume energy. Choose purposeful use, not "AI everywhere".',
-      'Data quality matters more than tool sophistication. Start by collecting clean, consistent records of energy, water, material and waste data.',
-      'Privacy, bias and transparency are not optional add-ons — they’re part of being a responsible SME using AI.'
+      'Knowing which digital tools exist is only the first step. The value comes from **applying them in everyday business activities** — and that rarely needs complex systems or technical expertise.',
+      '**Use existing tools more intentionally.** A spreadsheet that already tracks expenses can also track energy or material use; a shared calendar used for scheduling can group deliveries and service visits to cut unnecessary trips.',
+      '**Monitor key indicators** such as energy use, material consumption and waste. A small manufacturer recording material use can see which processes generate the most waste and adjust them; tracking deliveries reveals transport patterns that allow better planning and lower fuel use.',
+      '**Improve coordination.** Shared digital platforms for communication and planning reduce duplicated work; digitally managed delivery schedules combine trips to the same location; online collaboration replaces some physical meetings and travel.',
+      '**Support decisions with data.** Tracking energy use can lead to adjusted working hours or better use of equipment; monitoring inventory reduces over-ordering and waste. Data helps SMEs move from reactive decisions to proactive planning.',
+      '**Stay realistic.** Limited time, resources and digital skills mean solutions should stay simple. A complex system that needs extensive training may not work — often, better use of existing tools delivers more. The goal is not to digitalise everything, but to use digital tools where they add clear value.'
     ],
     activityType: 'reflection',
-    activityTitle: 'AI & Data for Sustainability — Reflection',
+    activityTitle: 'Applying Digital Tools — Reflection',
     activityDescription: 'Answer all four questions in one reflection. Save when complete.',
     reflectionQuestions: [
-      'Q1. Where in your business could AI or data analysis realistically help reduce waste, energy or emissions?',
-      'Q2. What sustainability data does your SME already collect that an AI tool could analyse for patterns?',
-      'Q3. What risks does irresponsible AI/data use create (privacy, bias, energy footprint of AI itself)?',
-      'Q4. What would be a small, low-risk first step to test data-driven sustainability in your SME?'
+      'Q1. Which digital tool does your SME already use every day (for example a spreadsheet, a shared calendar or a planning platform), and how could it also track one sustainability indicator such as energy, materials or waste?',
+      'Q2. Where do coordination problems in your organisation lead to unnecessary trips, duplicated work or wasted resources, and how could a digital tool you already have help?',
+      'Q3. Which decision in your SME could be improved with simple data, such as adjusting working hours, using equipment differently or reducing over-ordering?',
+      'Q4. What limits your use of digital tools (time, resources, skills), and what is one small, realistic first step you could take despite them?'
     ]
   },
 
