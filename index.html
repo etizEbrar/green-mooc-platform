@@ -6,9 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="CREDIT MOOC — the free online course on the green and circular economy for small businesses, produced by the Erasmus+ CREDIT project (2024-1-EL01-KA210-ADU-000251741)." />
     <title>CREDIT MOOC | Green &amp; Circular Economy Learning Platform</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <!--
+      Content Security Policy. GitHub Pages cannot send security headers, so the
+      policy ships in the page. Every origin below is one the app really uses:
+      Firebase Auth / Firestore / Cloud Functions, and youtube-nocookie for the
+      lesson videos. Adding a third-party script or service means adding it here.
+      (frame-ancestors is ignored in a meta tag — src/main.jsx refuses to run
+      inside another site's frame instead.)
+    -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://europe-west1-green-mooc.cloudfunctions.net; frame-src https://www.youtube-nocookie.com https://green-mooc.firebaseapp.com; media-src 'self'; object-src 'self'; worker-src 'self' blob:; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
   </head>
   <body>
     <div id="root"></div>

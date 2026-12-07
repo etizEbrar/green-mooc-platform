@@ -9,6 +9,8 @@ import ModuleCard from '../components/ModuleCard';
 import ProgressBar from '../components/ProgressBar';
 import { CERTIFICATE_THRESHOLD_PERCENT, completionStats } from '../lib/certificate';
 import Icon from '../components/Icon';
+import VerifyEmailBanner from '../components/VerifyEmailBanner';
+import AccountDataSection from '../components/AccountDataSection';
 
 export default function DashboardPage() {
   const { currentUser } = useAuth();
@@ -70,6 +72,8 @@ export default function DashboardPage() {
     <div className="learning-shell">
       <LearningSidebar />
       <div className="learning-content page--dashboard">
+        <VerifyEmailBanner />
+
         <section className="hero">
           <div className="hero__text">
             <p className="hero__eyebrow">Dashboard</p>
@@ -139,6 +143,8 @@ export default function DashboardPage() {
             </div>
           )}
         </section>
+
+        <AccountDataSection />
       </div>
     </div>
   );

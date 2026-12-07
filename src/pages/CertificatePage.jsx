@@ -9,6 +9,7 @@ import { modules, units, totalUnitsCount } from '../data/courseData';
 import { CERTIFICATE_THRESHOLD_PERCENT, completionStats } from '../lib/certificate';
 import Certificate from '../components/Certificate';
 import { downloadCertificatePdf, certificateFileName } from '../lib/certificatePdf';
+import VerifyEmailBanner from '../components/VerifyEmailBanner';
 import { trackCertificateDownload } from '../lib/milestones';
 import LearningSidebar from '../components/LearningSidebar';
 import ProgressBar from '../components/ProgressBar';
@@ -150,6 +151,7 @@ export default function CertificatePage() {
           </p>
         </header>
 
+        <VerifyEmailBanner />
         {error && <div className="alert alert--error no-print">{error}</div>}
 
         <section className="cert-progress no-print">

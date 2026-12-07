@@ -18,9 +18,11 @@ export const MAX_NAME_LENGTH = 80;
 
 /** Errors carry a `code` matching the Cloud Functions HttpsError codes. */
 export class CertificateError extends Error {
-  constructor(code, message) {
+  constructor(code, message, details) {
     super(message);
     this.code = code;
+    // Machine-readable reason for the client, e.g. { reason: 'email-unverified' }.
+    this.details = details;
   }
 }
 
@@ -46,7 +48,10 @@ export function evaluateCompletion(progressDocs) {
   const completed = new Set();
 
   for (const doc of progressDocs || []) {
-    if (doc?.completed !== true) continue;
+    // A unit counts only if its activity was submitted. firestore.rules
+    // enforces the same pairing on write; checking it here as well means a
+    // row written before those rules existed cannot count either.
+    if (doc?.completed !== true || doc?.activityCompleted !== true) continue;
     const unitId = doc.unitId || doc.id;
     if (known.has(unitId)) completed.add(unitId);
   }
@@ -70,6 +75,9 @@ export function evaluateCompletion(progressDocs) {
  * strips control characters, which would otherwise corrupt the PDF text layer.
  */
 export function sanitiseLearnerName(raw) {
+  if (raw != null && typeof raw !== 'string') {
+    throw new CertificateError('invalid-argument', 'The name must be text.');
+  }
   const cleaned = String(raw ?? '')
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001f\u007f]/g, ' ')
@@ -105,6 +113,9 @@ export function verificationCode(uid, issuedAtISO) {
   return `CREDIT-${year}-${hash.slice(0, 4)}-${hash.slice(4)}`;
 }
 
+/** The exact shape verificationCode() produces, e.g. CREDIT-2026-0A1B-2CD. */
+export const CODE_PATTERN = /^CREDIT-[0-9]{4}-[0-9A-Z]{4}-[0-9A-Z]{3}$/;
+
 function fnv1a(str) {
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i += 1) {
@@ -122,10 +133,11 @@ function fnv1a(str) {
  * @param {string}   args.uid
  * @param {string}   args.email
  * @param {string}   args.learnerName  name requested by the learner
+ * @param {boolean}  args.emailVerified  from the verified ID token, never the request body
  * @param {Date}     [args.now]
  * @returns {Promise<{certificate: object, alreadyIssued: boolean}>}
  */
-export async function issueCertificate({ store, uid, email, learnerName, now = new Date() }) {
+export async function issueCertificate({ store, uid, email, emailVerified, learnerName, now = new Date() }) {
   if (!uid) {
     throw new CertificateError('unauthenticated', 'You must be signed in to request a certificate.');
   }
@@ -153,6 +165,20 @@ export async function issueCertificate({ store, uid, email, learnerName, now = n
     );
   }
 
+  // The certificate carries the learner's email and is checked by third
+  // parties, so the address on it must be one the learner has proved they own.
+  // Checked after eligibility (a learner far from the threshold hears about
+  // progress first) and after the existing-certificate lookup above, so
+  // certificates issued before this rule keep working.
+  if (emailVerified !== true) {
+    throw new CertificateError(
+      'failed-precondition',
+      'Please confirm your email address before requesting your certificate. ' +
+        'Use the link in the verification email we sent you, then try again.',
+      { reason: 'email-unverified' }
+    );
+  }
+
   const issuedAtISO = now.toISOString();
   const certificate = {
     learnerName: name,
@@ -177,9 +203,19 @@ export async function issueCertificate({ store, uid, email, learnerName, now = n
  * never the learner's email or uid.
  */
 export async function verifyCertificate({ store, code }) {
+  if (code != null && typeof code !== 'string') {
+    throw new CertificateError('invalid-argument', 'The verification code must be text.');
+  }
   const trimmed = String(code || '').trim().toUpperCase();
   if (!trimmed) {
     throw new CertificateError('invalid-argument', 'Provide the verification code to check.');
+  }
+
+  // This endpoint is public. Anything that is not shaped like a code we issue
+  // is answered without touching the database: no oversized query values, no
+  // free lookups for scripted guessing of other shapes.
+  if (trimmed.length > 32 || !CODE_PATTERN.test(trimmed)) {
+    return { valid: false };
   }
 
   const found = await store.findCertificateByCode(trimmed);

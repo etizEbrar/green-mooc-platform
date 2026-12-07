@@ -3,14 +3,19 @@ rules_version = '2';
 // Firestore security rules for the CREDIT MOOC.
 //
 // Deploy with:   firebase deploy --only firestore:rules
-// (or paste into Firebase console → Firestore Database → Rules)
+// Tested by:     npm run test:rules (tests/firestore.rules.test.mjs, emulator)
 //
 // Two roles:
-//   • learner  — full access to their own documents, nothing else
+//   • learner  — access to their own documents only, nothing else
 //   • admin    — read-only access across all learners, for /analytics
 //
 // Keep the admin list below in sync with VITE_ADMIN_EMAILS in .env.local.
 // The env var only hides the UI; THIS list is what actually protects data.
+//
+// Every learner-writable document is schema-checked: only the fields the app
+// writes are accepted, with their types, sizes and server timestamps. Owning a
+// document must not mean being able to put anything in it — that is how
+// counters get inflated, analytics poisoned, and completions forged.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -32,30 +37,123 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
+    // ---- Shared validators ------------------------------------------------
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    // Fields this write adds or changes. On create, every field is new.
+    function changedKeys() {
+      return resource == null
+        ? incoming().keys()
+        : incoming().diff(resource.data).affectedKeys();
+    }
+
+    // A timestamp field is untouched, removed (a full overwrite drops it), or
+    // set by serverTimestamp() in this very request — learners cannot backdate
+    // or forward-date it.
+    function serverTimeOrUnchanged(field) {
+      return !(field in changedKeys())
+        || !(field in incoming())
+        || incoming()[field] == request.time;
+    }
+
+    function isUnitId(id) {
+      return id is string && id.matches('^[0-9]{1,2}[.][0-9]{1,2}$');
+    }
+
+    function isModuleId(id) {
+      return id is string && id.matches('^module-[0-9]{1,2}$');
+    }
+
+    // Counters may only move forward, by at most `step` per write.
+    function counterOk(field, step) {
+      let now = incoming().get(field, 0);
+      let before = resource == null ? 0 : resource.data.get(field, 0);
+      return now is int && now >= before && now <= before + step;
+    }
+
     // ---- Learner profile -------------------------------------------------
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
-      allow create, update: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validProfile();
       allow delete: if false;
+
+      function validProfile() {
+        let d = incoming();
+        return changedKeys().hasOnly(['email', 'name', 'createdAt', 'lastActiveAt'])
+          // The profile email must be the account's own — no impersonating
+          // another learner (or an admin address) in the analytics export.
+          && (!('email' in changedKeys())
+              || (d.email is string && d.email.lower() == request.auth.token.email.lower()))
+          && (!('name' in changedKeys()) || (d.name is string && d.name.size() <= 100))
+          && serverTimeOrUnchanged('createdAt')
+          && serverTimeOrUnchanged('lastActiveAt');
+      }
 
       // ---- Unit progress -------------------------------------------------
       match /progress/{unitId} {
         allow read: if isOwner(uid) || isAdmin();
-        // uid must match the parent document, so a learner cannot write rows
-        // that would be attributed to someone else in the analytics.
-        allow create, update: if isOwner(uid)
-          && (!request.resource.data.keys().hasAny(['uid'])
-              || request.resource.data.uid == uid);
+        allow create, update: if isOwner(uid) && isUnitId(unitId) && validProgress();
         allow delete: if isOwner(uid);
+
+        function validProgress() {
+          let d = incoming();
+          let wasCompleted = resource != null && resource.data.get('completed', false) == true;
+          return changedKeys().hasOnly([
+              'uid', 'moduleId', 'unitId', 'activityCompleted', 'activityResult',
+              'quizScore', 'completed', 'updatedAt', 'completedAt'
+            ])
+            // uid/unitId must match the path, so a learner cannot write rows
+            // that would be attributed to someone else in the analytics.
+            && d.get('uid', uid) == uid
+            && d.get('unitId', unitId) == unitId
+            && (!('moduleId' in changedKeys()) || isModuleId(d.moduleId))
+            && d.get('completed', false) is bool
+            && d.get('activityCompleted', false) is bool
+            && (!('activityResult' in changedKeys()) || d.activityResult is map)
+            && (!('quizScore' in changedKeys())
+                || d.quizScore == null
+                || d.quizScore is number)
+            && serverTimeOrUnchanged('updatedAt')
+            && serverTimeOrUnchanged('completedAt')
+            // Completing a unit requires its activity to have been submitted,
+            // and the completion time is stamped by the server.
+            && (wasCompleted
+                || d.get('completed', false) == false
+                || (d.get('activityCompleted', false) == true
+                    && 'activityResult' in d
+                    && d.get('completedAt', null) == request.time));
+        }
       }
 
       // ---- Engagement metrics --------------------------------------------
+      // Counters only grow, one step at a time; time on page grows by at most
+      // a day per write. Nobody can inflate the consortium's reporting figures.
       match /engagement/{unitId} {
         allow read: if isOwner(uid) || isAdmin();
-        allow create, update: if isOwner(uid)
-          && (!request.resource.data.keys().hasAny(['uid'])
-              || request.resource.data.uid == uid);
+        allow create, update: if isOwner(uid) && isUnitId(unitId) && validEngagement();
         allow delete: if false;
+
+        function validEngagement() {
+          let d = incoming();
+          return changedKeys().hasOnly([
+              'uid', 'unitId', 'moduleId', 'visits', 'timeSpentSeconds',
+              'videoPlays', 'materialOpens', 'activityAttempts',
+              'lastVisitedAt', 'firstVisitedAt'
+            ])
+            && d.get('uid', uid) == uid
+            && d.get('unitId', unitId) == unitId
+            && (!('moduleId' in changedKeys()) || isModuleId(d.moduleId))
+            && counterOk('visits', 1)
+            && counterOk('videoPlays', 1)
+            && counterOk('materialOpens', 1)
+            && counterOk('activityAttempts', 1)
+            && counterOk('timeSpentSeconds', 86400)
+            && serverTimeOrUnchanged('lastVisitedAt')
+            && serverTimeOrUnchanged('firstVisitedAt');
+        }
       }
 
       // ---- Milestone events ------------------------------------------------
@@ -65,16 +163,29 @@ service cloud.firestore {
       // record cannot be rewritten after the fact.
       match /events/{eventId} {
         allow read: if isOwner(uid) || isAdmin();
-        allow create: if isOwner(uid) && request.resource.data.uid == uid;
+        allow create: if isOwner(uid) && validEvent();
         allow update, delete: if false;
+
+        function validEvent() {
+          let d = incoming();
+          return d.keys().hasOnly(['uid', 'type', 'moduleId', 'unitId', 'score', 'code', 'percent', 'at', 'atISO'])
+            && d.uid == uid
+            && d.type in ['module_start', 'unit_complete', 'quiz_attempt', 'certificate_download']
+            && (!('moduleId' in d) || isModuleId(d.moduleId))
+            && (!('unitId' in d) || isUnitId(d.unitId))
+            && (!('score' in d) || d.score == null || d.score is number)
+            && (!('code' in d) || (d.code is string && d.code.size() <= 40))
+            && (!('percent' in d) || (d.percent is number && d.percent >= 0 && d.percent <= 100))
+            && d.at == request.time
+            && (!('atISO' in d) || (d.atISO is string && d.atISO.size() <= 40));
+        }
       }
 
       // ---- Certificates ---------------------------------------------------
-      // Read-only for everyone. Certificates are written exclusively by the
+      // Read-only for clients. Certificates are written exclusively by the
       // `issueCertificate` Cloud Function, which recomputes completion from
       // stored progress using the Admin SDK (Admin SDK writes bypass these
-      // rules). Denying client writes is what makes a certificate evidence of
-      // completion rather than evidence that someone opened the console.
+      // rules).
       match /certificates/{certId} {
         allow read: if isOwner(uid) || isAdmin();
         allow write: if false;

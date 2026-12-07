@@ -2,6 +2,7 @@ import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { getFunctions } from "firebase/functions";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 
 export const firebaseConfig = {
   apiKey: "AIzaSyDkg-BUxAMKZ57bC0GmgSKJOhSt-b7Da1Q",
@@ -14,6 +15,18 @@ export const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+
+// App Check proves requests come from this site rather than a script holding
+// the (public) API key. Off until a reCAPTCHA Enterprise site key is set in
+// VITE_APPCHECK_SITE_KEY; vite.config.js then also widens the page's CSP for
+// reCAPTCHA. Turn on enforcement only after tokens show up in the console.
+const appCheckKey = import.meta.env.VITE_APPCHECK_SITE_KEY;
+if (appCheckKey) {
+  initializeAppCheck(app, {
+    provider: new ReCaptchaEnterpriseProvider(appCheckKey),
+    isTokenAutoRefreshEnabled: true
+  });
+}
 
 export const auth = getAuth(app);
 export const db = getFirestore(app);

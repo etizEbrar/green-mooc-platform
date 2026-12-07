@@ -5,16 +5,23 @@ import {
   signOut,
   onAuthStateChanged,
   updateProfile,
-  sendPasswordResetEmail
+  sendPasswordResetEmail,
+  sendEmailVerification,
+  reauthenticateWithCredential,
+  EmailAuthProvider
 } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { auth, db } from '../firebase';
+import { httpsCallable } from 'firebase/functions';
+import { auth, db, functions } from '../firebase';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  // Bumped after reload() so consumers re-read fields such as emailVerified,
+  // which Firebase updates on the same User object.
+  const [, setUserVersion] = useState(0);
 
   // Register a new user, set their display name, and create a Firestore profile document.
   const register = async (email, password, name) => {
@@ -27,7 +34,33 @@ export function AuthProvider({ children }) {
       name: name || '',
       createdAt: serverTimestamp()
     });
+    // Certificates need a verified address. A failed send must not fail the
+    // registration — the dashboard offers to resend.
+    sendEmailVerification(credential.user).catch((err) =>
+      console.warn('Verification email could not be sent', err?.code)
+    );
     return credential;
+  };
+
+  const resendVerification = () => sendEmailVerification(auth.currentUser);
+
+  // Re-read the account (after the learner clicks the link in the email) and
+  // refresh the ID token so Firestore and the functions see email_verified.
+  const refreshUser = async () => {
+    if (!auth.currentUser) return;
+    await auth.currentUser.reload();
+    await auth.currentUser.getIdToken(true);
+    setUserVersion((v) => v + 1);
+  };
+
+  // Right to erasure. The password is asked again because the server only
+  // accepts a sign-in from the last few minutes for this operation.
+  const deleteAccount = async (password) => {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Not signed in');
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+    await httpsCallable(functions, 'deleteAccountFn')();
+    await signOut(auth).catch(() => {});
   };
 
   const login = (email, password) => signInWithEmailAndPassword(auth, email, password);
@@ -44,7 +77,10 @@ export function AuthProvider({ children }) {
     return unsubscribe;
   }, []);
 
-  const value = { currentUser, register, login, logout, resetPassword, loading };
+  const value = {
+    currentUser, register, login, logout, resetPassword, loading,
+    resendVerification, refreshUser, deleteAccount
+  };
 
   // The provider no longer withholds the whole tree while Firebase resolves.
   // The public introduction and the pilot pages must render immediately —

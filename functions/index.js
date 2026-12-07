@@ -11,6 +11,7 @@
 
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { logger } from 'firebase-functions';
@@ -21,6 +22,7 @@ import {
   issueCertificate,
   verifyCertificate
 } from './certificate.js';
+import { deleteAccount } from './account.js';
 
 initializeApp();
 const db = getFirestore();
@@ -28,6 +30,21 @@ const db = getFirestore();
 // europe-west1 keeps learner data in the EU, which the consortium needs for an
 // Erasmus+ project. maxInstances caps spend on a grant-funded project.
 setGlobalOptions({ region: 'europe-west1', maxInstances: 10 });
+
+// Browsers may call these functions only from the platform's own pages.
+// Callables authenticate with a bearer token rather than cookies, so this is
+// defence in depth, not the access control itself. Add the custom domain here
+// before moving the site onto it, or certificates will stop working there.
+// App Check enforcement for the callables. Leave false until the web app sends
+// App Check tokens (VITE_APPCHECK_SITE_KEY) and the console shows them as
+// verified; then set ENFORCE_APP_CHECK=true in functions/.env and redeploy.
+const ENFORCE_APP_CHECK = process.env.ENFORCE_APP_CHECK === 'true';
+
+const ALLOWED_ORIGINS = [
+  'https://etizebrar.github.io',
+  'https://mooc.erasmuscredit.eu',
+  /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
+];
 
 // The persistence surface certificate.js depends on. Keeping it this small is
 // what lets the logic be tested with a plain object in place of Firestore.
@@ -71,7 +88,7 @@ const store = {
 /** Translate a CertificateError into the HttpsError the client will see. */
 function toHttpsError(err, fallbackMessage) {
   if (err instanceof CertificateError) {
-    return new HttpsError(err.code, err.message);
+    return new HttpsError(err.code, err.message, err.details);
   }
   logger.error(fallbackMessage, err);
   return new HttpsError('internal', fallbackMessage);
@@ -83,7 +100,7 @@ function toHttpsError(err, fallbackMessage) {
  * Request:  { learnerName: string }
  * Response: { certificate: {...}, alreadyIssued: boolean }
  */
-export const issueCertificateFn = onCall({ cors: true }, async (request) => {
+export const issueCertificateFn = onCall({ cors: ALLOWED_ORIGINS, enforceAppCheck: ENFORCE_APP_CHECK }, async (request) => {
   const uid = request.auth?.uid;
   if (!uid) {
     throw new HttpsError('unauthenticated', 'You must be signed in to request a certificate.');
@@ -94,6 +111,7 @@ export const issueCertificateFn = onCall({ cors: true }, async (request) => {
       store,
       uid,
       email: request.auth.token?.email || '',
+      emailVerified: request.auth.token?.email_verified === true,
       learnerName: request.data?.learnerName
     });
 
@@ -120,10 +138,53 @@ export const issueCertificateFn = onCall({ cors: true }, async (request) => {
  * Request:  { code: string }
  * Response: { valid: boolean, learnerName?, percent?, issuedAtISO?, ... }
  */
-export const verifyCertificateFn = onCall({ cors: true }, async (request) => {
+export const verifyCertificateFn = onCall({ cors: ALLOWED_ORIGINS, enforceAppCheck: ENFORCE_APP_CHECK }, async (request) => {
   try {
     return await verifyCertificate({ store, code: request.data?.code });
   } catch (err) {
     throw toHttpsError(err, 'Could not check that code. Please try again.');
+  }
+});
+
+/**
+ * deleteAccountFn — callable, the learner's right to erasure.
+ *
+ * Removes users/{uid} with every subcollection (progress, engagement, events,
+ * certificates), then the Firebase Auth account. Requires a sign-in from the
+ * last few minutes, and refuses sessions that were revoked (for example after
+ * a password change), so an unattended or stolen session cannot erase an
+ * account.
+ *
+ * Request:  {}            Response: { deleted: true }
+ */
+export const deleteAccountFn = onCall({ cors: ALLOWED_ORIGINS, enforceAppCheck: ENFORCE_APP_CHECK }, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) {
+    throw new HttpsError('unauthenticated', 'You must be signed in to delete your account.');
+  }
+
+  const header = request.rawRequest?.headers?.authorization || '';
+  const idToken = header.startsWith('Bearer ') ? header.slice(7) : '';
+  try {
+    await getAuth().verifyIdToken(idToken, /* checkRevoked */ true);
+  } catch {
+    throw new HttpsError('unauthenticated', 'Your session has ended. Please sign in again.');
+  }
+
+  try {
+    const result = await deleteAccount({
+      uid,
+      authTime: request.auth.token?.auth_time,
+      ops: {
+        deleteUserData: (id) => db.recursiveDelete(db.collection('users').doc(id)),
+        deleteAuthUser: (id) => getAuth().deleteUser(id)
+      }
+    });
+    // No identifiers in the log: the point of the request is that we stop
+    // holding data about this person.
+    logger.info('Learner account deleted on request');
+    return result;
+  } catch (err) {
+    throw toHttpsError(err, 'Could not delete the account. Please try again.');
   }
 });

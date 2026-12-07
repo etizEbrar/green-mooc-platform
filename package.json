@@ -8,23 +8,29 @@
     "build": "vite build",
     "preview": "vite preview",
     "predeploy": "npm run build",
-    "deploy": "npm run build && git add docs && (git diff --cached --quiet -- docs || git commit -m \"build: update GitHub Pages bundle\") && git push origin main"
+    "deploy": "npm run build && git add docs && (git diff --cached --quiet -- docs || git commit -m \"build: update GitHub Pages bundle\") && git push origin main",
+    "test:rules": "firebase emulators:exec --only auth,firestore --project demo-credit \"node --test tests/firestore.rules.test.mjs\"",
+    "test:functions": "firebase emulators:exec --only auth,firestore,functions --project demo-credit \"node --test tests/functions.emulator.test.mjs\""
   },
   "dependencies": {
-    "firebase": "^10.12.2",
+    "@fontsource-variable/inter": "5.3.1",
+    "firebase": "^13.4.0",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.50.0",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.24.0"
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
     "gh-pages": "^6.3.0",
-    "vite": "^5.3.1"
+    "vite": "^7.3.8"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7"
   }
 }

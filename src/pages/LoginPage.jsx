@@ -125,9 +125,12 @@ function prettifyAuthError(err) {
   const code = err?.code || '';
   if (code.includes('invalid-credential') || code.includes('wrong-password'))
     return 'Incorrect email or password.';
-  if (code.includes('user-not-found')) return 'No account found with this email.';
+  // Same answer as a wrong password, so the form never reveals which
+  // addresses have accounts.
+  if (code.includes('user-not-found')) return 'Incorrect email or password.';
   if (code.includes('too-many-requests')) return 'Too many attempts. Try again later.';
   if (code.includes('invalid-email')) return 'That does not look like a valid email address.';
   if (code.includes('missing-email')) return 'Enter your email address first.';
-  return err?.message || 'Could not sign in. Please try again.';
+  // Never show the raw Firebase message: it exposes internal error codes.
+  return 'Could not sign in. Please try again.';
 }

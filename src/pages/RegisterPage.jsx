@@ -3,6 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Icon from '../components/Icon';
 
+
+// Matches the password policy enforced by Firebase Auth for new passwords.
+const MIN_PASSWORD = 8;
 export default function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
@@ -16,8 +19,8 @@ export default function RegisterPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (password.length < MIN_PASSWORD) {
+      setError(`Password must be at least ${MIN_PASSWORD} characters.`);
       return;
     }
     if (password !== confirm) {
@@ -53,6 +56,7 @@ export default function RegisterPage() {
               type="text"
               required
               value={name}
+              maxLength={100}
               onChange={(e) => setName(e.target.value)}
               placeholder="Jane Doe"
             />
@@ -76,7 +80,8 @@ export default function RegisterPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 6 characters"
+              placeholder={`At least ${MIN_PASSWORD} characters`}
+              maxLength={128}
             />
           </label>
           <label className="form-field">
@@ -122,6 +127,7 @@ function prettifyAuthError(err) {
   if (code.includes('email-already-in-use'))
     return 'This email is already registered. Try signing in instead.';
   if (code.includes('invalid-email')) return 'Please enter a valid email address.';
-  if (code.includes('weak-password')) return 'Password is too weak. Use at least 6 characters.';
-  return err?.message || 'Could not create account. Please try again.';
+  if (code.includes('weak-password')) return `Password is too weak. Use at least ${MIN_PASSWORD} characters.`;
+  // Never show the raw Firebase message: it exposes internal error codes.
+  return 'Could not create account. Please try again.';
 }

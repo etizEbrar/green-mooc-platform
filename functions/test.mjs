@@ -7,9 +7,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { UNIT_IDS, TOTAL_UNITS } from './courseManifest.js';
+import { deleteAccount, RECENT_SIGN_IN_SECONDS } from './account.js';
 import {
   CERTIFICATE_THRESHOLD_PERCENT,
   CertificateError,
+  CODE_PATTERN,
   evaluateCompletion,
   issueCertificate,
   requiredUnits,
@@ -39,7 +41,8 @@ function fakeStore({ progress = [], certificate = null } = {}) {
   };
 }
 
-const completedUnits = (n) => UNIT_IDS.slice(0, n).map((id) => ({ unitId: id, completed: true }));
+const completedUnits = (n) =>
+  UNIT_IDS.slice(0, n).map((id) => ({ unitId: id, completed: true, activityCompleted: true }));
 
 test('threshold is 75% of the real course', () => {
   assert.equal(CERTIFICATE_THRESHOLD_PERCENT, 75);
@@ -62,9 +65,9 @@ test('eligibility flips exactly at the required unit count', () => {
 test('incomplete, duplicated and unknown units cannot inflate the count', () => {
   const progress = [
     ...completedUnits(22),
-    { unitId: '1.1', completed: true },              // duplicate of a counted unit
-    { unitId: 'not-a-real-unit', completed: true },  // stale row for a deleted unit
-    { unitId: '9.9', completed: true },              // fabricated unit id
+    { unitId: '1.1', completed: true, activityCompleted: true }, // duplicate of a counted unit
+    { unitId: 'not-a-real-unit', completed: true, activityCompleted: true }, // stale row
+    { unitId: '9.9', completed: true, activityCompleted: true }, // fabricated unit id
     { unitId: UNIT_IDS[25], completed: false }       // opened but not finished
   ];
   const stats = evaluateCompletion(progress);
@@ -94,6 +97,7 @@ test('an eligible learner is issued a certificate built from stored progress', a
     uid: 'u1',
     email: 'ayse@example.org',
     learnerName: 'Ayşe Öztürk',
+    emailVerified: true,
     now: new Date('2026-09-28T09:00:00Z')
   });
 
@@ -109,8 +113,8 @@ test('an eligible learner is issued a certificate built from stored progress', a
 
 test('issuing twice returns the original certificate and does not rewrite it', async () => {
   const store = fakeStore({ progress: completedUnits(24) });
-  const first = await issueCertificate({ store, uid: 'u1', email: '', learnerName: 'Elif Kaya' });
-  const second = await issueCertificate({ store, uid: 'u1', email: '', learnerName: 'Someone Else' });
+  const first = await issueCertificate({ store, uid: 'u1', email: '', emailVerified: true, learnerName: 'Elif Kaya' });
+  const second = await issueCertificate({ store, uid: 'u1', email: '', emailVerified: true, learnerName: 'Someone Else' });
 
   assert.equal(second.alreadyIssued, true);
   assert.equal(second.certificate.code, first.certificate.code, 'code stays stable');
@@ -152,7 +156,8 @@ test('verification returns only public fields, and rejects unknown codes', async
     store,
     uid: 'u1',
     email: 'private@example.org',
-    learnerName: 'Elif Kaya'
+    learnerName: 'Elif Kaya',
+    emailVerified: true
   });
 
   const ok = await verifyCertificate({ store, code: certificate.code.toLowerCase() });
@@ -164,4 +169,90 @@ test('verification returns only public fields, and rejects unknown codes', async
 
   assert.deepEqual(await verifyCertificate({ store, code: 'CREDIT-2026-XXXX-YYY' }), { valid: false });
   await assert.rejects(() => verifyCertificate({ store, code: '  ' }), /Provide the verification code/);
+});
+
+test('a unit marked complete without its activity does not count', () => {
+  const progress = [
+    ...completedUnits(22),
+    { unitId: UNIT_IDS[22], completed: true },                           // console-forged row
+    { unitId: UNIT_IDS[23], completed: true, activityCompleted: false }
+  ];
+  const stats = evaluateCompletion(progress);
+  assert.equal(stats.completedCount, 22);
+  assert.equal(stats.eligible, false);
+});
+
+test('a non-text learner name is rejected', () => {
+  for (const bad of [{ $ne: null }, ['Ayşe'], 42, true]) {
+    assert.throws(() => sanitiseLearnerName(bad), (e) => e.code === 'invalid-argument');
+  }
+});
+
+test('the public verify endpoint never queries for malformed codes', async () => {
+  const store = fakeStore();
+  let lookups = 0;
+  const find = store.findCertificateByCode.bind(store);
+  store.findCertificateByCode = async (c) => { lookups += 1; return find(c); };
+
+  for (const bad of ['A'.repeat(3000), "' || 1==1 //", 'CREDIT-2026-ABCD-EF', 'credit-2026-abcd-efg-extra']) {
+    assert.deepEqual(await verifyCertificate({ store, code: bad }), { valid: false });
+  }
+  assert.equal(lookups, 0, 'malformed codes are answered without a database read');
+
+  for (const bad of [{ $ne: null }, ['CREDIT-2026-ABCD-EFG'], 12345]) {
+    await assert.rejects(() => verifyCertificate({ store, code: bad }), (e) => e.code === 'invalid-argument');
+  }
+  assert.equal(lookups, 0);
+
+  assert.deepEqual(await verifyCertificate({ store, code: 'credit-2026-abcd-efg' }), { valid: false });
+  assert.equal(lookups, 1, 'a well-formed code is looked up');
+  assert.match(verificationCode('u1', '2026-09-28T09:00:00Z'), CODE_PATTERN);
+});
+
+test('an eligible learner with an unverified email is asked to verify first', async () => {
+  const store = fakeStore({ progress: completedUnits(23) });
+  await assert.rejects(
+    () => issueCertificate({ store, uid: 'u1', email: 'a@b.c', emailVerified: false, learnerName: 'Ayşe' }),
+    (err) => err.code === 'failed-precondition' && err.details?.reason === 'email-unverified'
+  );
+  assert.equal(store.saves, 0);
+});
+
+test('a certificate issued before verification was required still comes back', async () => {
+  const existing = { code: 'CREDIT-2026-ABCD-EFG', learnerName: 'Elif Kaya' };
+  const store = fakeStore({ progress: completedUnits(23), certificate: existing });
+  const r = await issueCertificate({ store, uid: 'u1', email: '', emailVerified: false, learnerName: 'Elif Kaya' });
+  assert.equal(r.alreadyIssued, true);
+  assert.equal(r.certificate, existing);
+});
+
+function fakeOps() {
+  const calls = [];
+  return {
+    calls,
+    deleteUserData: async (uid) => { calls.push(['data', uid]); },
+    deleteAuthUser: async (uid) => { calls.push(['auth', uid]); }
+  };
+}
+
+test('account deletion removes data first, then the login', async () => {
+  const ops = fakeOps();
+  const now = new Date('2026-12-08T10:00:00Z');
+  const r = await deleteAccount({ uid: 'u1', authTime: now.getTime() / 1000 - 30, ops, now });
+  assert.deepEqual(r, { deleted: true });
+  assert.deepEqual(ops.calls, [['data', 'u1'], ['auth', 'u1']]);
+});
+
+test('account deletion needs a recent sign-in and a user', async () => {
+  const now = new Date('2026-12-08T10:00:00Z');
+  const t = now.getTime() / 1000;
+  for (const authTime of [t - RECENT_SIGN_IN_SECONDS - 1, t - 86400, undefined, t + 600]) {
+    const ops = fakeOps();
+    await assert.rejects(
+      () => deleteAccount({ uid: 'u1', authTime, ops, now }),
+      (e) => e.code === 'failed-precondition' && e.details?.reason === 'recent-login-required'
+    );
+    assert.equal(ops.calls.length, 0, 'nothing is deleted on refusal');
+  }
+  await assert.rejects(() => deleteAccount({ uid: '', authTime: t, ops: fakeOps(), now }), (e) => e.code === 'unauthenticated');
 });

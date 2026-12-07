@@ -42,7 +42,7 @@ html, body, #root {
 
 body {
   margin: 0;
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 16px;
   line-height: 1.55;
   color: var(--color-text);
@@ -3718,3 +3718,44 @@ a.about-module:hover { transform: translateY(-2px); box-shadow: var(--shadow-md,
 a.about-module:focus-visible { outline: 3px solid rgba(47,143,110,.35); outline-offset: 3px; }
 .about-module__desc { flex: 1; }
 .about-module__cta { margin-top: 0.9rem; font-size: 0.88rem; font-weight: 600; color: var(--color-primary); }
+
+
+/* =========================================================================
+   Email verification banner + account deletion
+   ========================================================================= */
+.verify-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: 1rem 1.2rem;
+  margin: 0 0 1.25rem;
+  border: 1px solid #f3d9a4;
+  border-radius: var(--radius-lg);
+  background: #fffaf0;
+}
+.verify-banner__icon { color: var(--color-warning); flex-shrink: 0; display: inline-flex; padding-top: 2px; }
+.verify-banner__body { flex: 1; min-width: 0; }
+.verify-banner__body strong { display: block; margin-bottom: 0.2rem; }
+.verify-banner__body p { margin: 0; font-size: 0.92rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.verify-banner__status { margin-top: 0.4rem !important; color: var(--color-text) !important; }
+.verify-banner__actions { display: flex; flex-direction: column; gap: 0.4rem; flex-shrink: 0; }
+@media (max-width: 700px) {
+  .verify-banner { flex-wrap: wrap; }
+  .verify-banner__actions { flex-direction: row; width: 100%; }
+}
+
+.account-data {
+  margin-top: 2.5rem;
+  padding: 1.25rem 1.4rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: #fff;
+}
+.account-data h2 { font-size: 1.05rem; margin: 0 0 0.35rem; }
+.account-data p { margin: 0 0 0.9rem; font-size: 0.92rem; }
+.account-data__form { display: grid; gap: 0.8rem; max-width: 420px; }
+.account-data__check { display: flex; gap: 0.5rem; align-items: center; font-size: 0.92rem; }
+.account-data__actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.btn--danger { background: var(--color-danger); color: #fff; border-color: var(--color-danger); }
+.btn--danger:hover:not(:disabled) { background: #b91c1c; }
+.btn--danger:disabled { opacity: 0.55; cursor: not-allowed; }
