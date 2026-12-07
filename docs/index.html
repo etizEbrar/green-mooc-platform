@@ -14,9 +14,9 @@
       (frame-ancestors is ignored in a meta tag — src/main.jsx refuses to run
       inside another site's frame instead.)
     -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://europe-west1-green-mooc.cloudfunctions.net; frame-src https://www.youtube-nocookie.com https://green-mooc.firebaseapp.com; media-src 'self'; object-src 'self'; worker-src 'self' blob:; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://europe-west1-green-mooc.cloudfunctions.net https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/; frame-src https://www.youtube-nocookie.com https://green-mooc.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; media-src 'self'; object-src 'self'; worker-src 'self' blob:; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <script type="module" crossorigin src="./assets/index-CgLUzYSB.js"></script>
+    <script type="module" crossorigin src="./assets/index-C0lT8CTm.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-CtZRzeAz.css">
   </head>
   <body>
