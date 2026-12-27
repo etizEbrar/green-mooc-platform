@@ -1,5 +1,5 @@
 // Course data for the CREDIT MOOC platform.
-// CREDIT — Circular Economy Transition for Sustainable Green Skills
+// CREDIT — Green & Circular Economy in Business by Digital Solutions
 // (Erasmus+ KA210 GA: 2024-1-EL01-KA210-ADU-000251741).
 //
 // Per-unit shape — ONE main activity per unit:
