@@ -5,7 +5,7 @@ import { collection, collectionGroup, getDocs } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { totalUnitsCount } from '../data/courseData';
-import { isAdmin, adminListConfigured } from '../lib/admins';
+import { useIsAdmin } from '../lib/useIsAdmin';
 import { CERTIFICATE_THRESHOLD_PERCENT } from '../lib/certificate';
 import { formatDuration } from '../lib/engagement';
 import { ACTIVE_WINDOW_DAYS, buildSummary, buildMilestoneSummary, pct } from '../lib/analytics';
@@ -18,8 +18,9 @@ import MilestoneSummary from '../components/MilestoneSummary';
 // many certificates were issued. Everything is derived from documents the
 // platform already writes — there is no third-party tracker.
 //
-// Access is gated twice: the allowlist in src/lib/admins.js hides the page,
-// and firestore.rules decides who may actually read the data.
+// Access is decided by firestore.rules alone. useIsAdmin asks Firestore
+// whether the signed-in user may read across learners, so the list of
+// administrators never ships to browsers (see src/lib/admins.js).
 // The arithmetic lives in src/lib/analytics.js.
 
 export default function AnalyticsPage() {
@@ -28,11 +29,12 @@ export default function AnalyticsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const allowed = isAdmin(currentUser);
+  // null while Firestore is being asked, then true or false.
+  const allowed = useIsAdmin(currentUser);
 
   useEffect(() => {
-    if (!allowed) {
-      setLoading(false);
+    if (allowed !== true) {
+      setLoading(allowed === null);
       return undefined;
     }
     let cancelled = false;
@@ -77,15 +79,22 @@ export default function AnalyticsPage() {
     [data]
   );
 
+  if (allowed === null) {
+    return (
+      <div className="page page--analytics">
+        <p className="muted">Checking access…</p>
+      </div>
+    );
+  }
+
   if (!allowed) {
     return (
       <div className="page page--analytics">
         <div className="empty-state">
           <h2>Analytics is restricted</h2>
           <p className="muted">
-            {adminListConfigured
-              ? 'This dashboard is available to consortium administrators only.'
-              : 'No administrators are configured yet. Add VITE_ADMIN_EMAILS to .env.local and rebuild.'}
+            This dashboard is available to consortium administrators only. Administrators need
+            a confirmed email address.
           </p>
           <Link className="btn btn--primary" to="/dashboard">
             Back to dashboard

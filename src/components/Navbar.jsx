@@ -1,10 +1,11 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { isAdmin } from '../lib/admins';
+import { useIsAdmin } from '../lib/useIsAdmin';
 import Icon from './Icon';
 
 export default function Navbar() {
   const { currentUser, loading, logout } = useAuth();
+  const isAdmin = useIsAdmin(currentUser);
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -40,7 +41,7 @@ export default function Navbar() {
               <NavLink to="/certificate" className={linkClass}>
                 Certificate
               </NavLink>
-              {isAdmin(currentUser) && (
+              {isAdmin === true && (
                 <NavLink to="/analytics" className={linkClass}>
                   Analytics
                 </NavLink>

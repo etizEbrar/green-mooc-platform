@@ -73,12 +73,18 @@ export function evaluateCompletion(progressDocs) {
 /**
  * Clean the name a learner asked to have printed. Rejects empty names and
  * strips control characters, which would otherwise corrupt the PDF text layer.
+ *
+ * Bidirectional embedding/override/isolate characters are removed too: they
+ * are invisible, and a name such as "Ali\u202Ereyab" would read differently
+ * on the certificate and the public verification page from what is stored.
+ * Zero-width joiners stay, since some scripts need them in ordinary names.
  */
 export function sanitiseLearnerName(raw) {
   if (raw != null && typeof raw !== 'string') {
     throw new CertificateError('invalid-argument', 'The name must be text.');
   }
   const cleaned = String(raw ?? '')
+    .replace(/[\u202A-\u202E\u2066-\u2069]/g, '')
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001f\u007f]/g, ' ')
     .replace(/\s+/g, ' ')

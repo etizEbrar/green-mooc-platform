@@ -9,8 +9,10 @@ rules_version = '2';
 //   • learner  — access to their own documents only, nothing else
 //   • admin    — read-only access across all learners, for /analytics
 //
-// Keep the admin list below in sync with VITE_ADMIN_EMAILS in .env.local.
-// The env var only hides the UI; THIS list is what actually protects data.
+// The admin list below is the only place administrators are named. Rules are
+// never sent to browsers, so the list stays private; the web app finds out
+// whether someone is an admin by running an admin-only query (src/lib/admins.js).
+// Firebase Auth stores emails in lower case: write them here in lower case.
 //
 // Every learner-writable document is schema-checked: only the fields the app
 // writes are accepted, with their types, sizes and server timestamps. Owning a

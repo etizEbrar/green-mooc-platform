@@ -21,6 +21,7 @@ import {
   updateDoc, deleteDoc, collection, collectionGroup, query, serverTimestamp,
   increment, Timestamp
 } from 'firebase/firestore';
+import { probeAdmin } from '../src/lib/admins.js';
 
 const PROJECT = 'demo-credit';
 const AUTH_URL = 'http://127.0.0.1:9099';
@@ -231,6 +232,10 @@ test('signed-out visitors get nothing', async () => {
 test('admin access needs a verified listed email', async () => {
   const admin = await client('admin@example.org');
   await denied(getDocs(query(collectionGroup(admin.db, 'progress'))), 'unverified admin email');
+  // The web app's own check (src/lib/admins.js) must agree with the rules.
+  assert.equal(await probeAdmin(admin.db), false, 'UI check: unverified admin is not an admin');
+  assert.equal(await probeAdmin(A.db), false, 'UI check: learner is not an admin');
+  assert.equal(await probeAdmin(anon.db), false, 'UI check: signed-out visitor is not an admin');
   // Mark the email verified through the emulator's admin endpoint.
   const res = await fetch(`${AUTH_URL}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:update`, {
     method: 'POST',
@@ -240,6 +245,7 @@ test('admin access needs a verified listed email', async () => {
   assert.equal(res.status, 200);
   await admin.auth.currentUser.getIdToken(true);
   await allowed(getDocs(query(collectionGroup(admin.db, 'progress'))), 'verified admin collection group');
+  assert.equal(await probeAdmin(admin.db), true, 'UI check: verified listed admin is an admin');
   await allowed(getDoc(ref(admin, 'users', A.uid)), 'verified admin reads a learner');
   await denied(setDoc(ref(admin, 'users', A.uid, 'progress', '1.4'), { uid: A.uid, unitId: '1.4', completed: false }), 'admin cannot write learner data');
   await signOut(admin.auth);

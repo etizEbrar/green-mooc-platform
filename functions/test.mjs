@@ -188,6 +188,16 @@ test('a non-text learner name is rejected', () => {
   }
 });
 
+test('invisible direction overrides cannot disguise the printed name', () => {
+  // U+202E would make "Ali" + "reyab" display as "Alibayer" on the verify page.
+  assert.equal(sanitiseLearnerName('Ali\u202Ereyab'), 'Alireyab');
+  assert.equal(sanitiseLearnerName('\u2066Ayşe\u2069 \u202AÖztürk\u202C'), 'Ayşe Öztürk');
+  // A name made only of such characters is empty, so it is refused.
+  assert.throws(() => sanitiseLearnerName('\u202E\u202D'), /name that should appear/);
+  // Zero-width non-joiner is part of ordinary spelling in some scripts; keep it.
+  assert.equal(sanitiseLearnerName('Mi\u200Cnoo'), 'Mi\u200Cnoo');
+});
+
 test('the public verify endpoint never queries for malformed codes', async () => {
   const store = fakeStore();
   let lookups = 0;
