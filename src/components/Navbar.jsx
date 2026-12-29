@@ -1,7 +1,7 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useIsAdmin } from '../lib/useIsAdmin';
-import Icon from './Icon';
+import { brand } from '../data/brand';
 
 export default function Navbar() {
   const { currentUser, loading, logout } = useAuth();
@@ -19,7 +19,7 @@ export default function Navbar() {
     <nav className="navbar no-print">
       <div className="navbar__inner">
         <Link to="/" className="navbar__brand">
-          <span className="navbar__logo"><Icon name="module-1" size={26} /></span>
+          <img className="navbar__logo-img" src={brand.projectMark} alt="" width="38" height="32" />
           <span className="navbar__titles">
             <span className="navbar__title">CREDIT MOOC</span>
             <span className="navbar__subtitle">Green &amp; Circular Economy Learning Platform</span>

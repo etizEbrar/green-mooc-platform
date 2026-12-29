@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Icon from '../components/Icon';
-
+import ProfileFields, { ProfilePurpose } from '../components/ProfileFields';
+import { brand } from '../data/brand';
 
 // Matches the password policy enforced by Firebase Auth for new passwords.
 const MIN_PASSWORD = 8;
@@ -13,6 +14,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [answers, setAnswers] = useState({});
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -29,7 +31,7 @@ export default function RegisterPage() {
     }
     setSubmitting(true);
     try {
-      await register(email, password, name);
+      await register(email, password, name, answers);
       navigate('/dashboard');
     } catch (err) {
       setError(prettifyAuthError(err));
@@ -42,7 +44,7 @@ export default function RegisterPage() {
     <div className="auth-shell">
       <div className="auth-card">
         <div className="auth-brand">
-          <span className="auth-brand__logo"><Icon name="module-1" size={34} /></span>
+          <img className="auth-brand__logo-img" src={brand.projectMark} alt="" width="57" height="48" />
           <h1 className="auth-brand__title">CREDIT MOOC</h1>
           <p className="auth-brand__tagline">Start your sustainability journey</p>
         </div>
@@ -95,6 +97,18 @@ export default function RegisterPage() {
               placeholder="Repeat your password"
             />
           </label>
+          <fieldset className="profile-fields">
+            <legend>
+              About you <span className="profile-details__optional">(optional)</span>
+            </legend>
+            <ProfilePurpose />
+            <ProfileFields
+              values={answers}
+              onChange={(key, value) => setAnswers((a) => ({ ...a, [key]: value }))}
+              disabled={submitting}
+              idPrefix="register"
+            />
+          </fieldset>
           <button type="submit" className="btn btn--primary btn--block" disabled={submitting}>
             {submitting ? 'Creating account…' : 'Create account'}
           </button>

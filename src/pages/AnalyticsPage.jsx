@@ -9,6 +9,8 @@ import { useIsAdmin } from '../lib/useIsAdmin';
 import { CERTIFICATE_THRESHOLD_PERCENT } from '../lib/certificate';
 import { formatDuration } from '../lib/engagement';
 import { ACTIVE_WINDOW_DAYS, buildSummary, buildMilestoneSummary, pct } from '../lib/analytics';
+import { buildReport, csvCell, reportCsv, reportXlsx } from '../lib/reportingExport';
+import { XLSX_MIME } from '../lib/xlsx';
 import MilestoneSummary from '../components/MilestoneSummary';
 
 // Consortium-facing analytics.
@@ -48,12 +50,15 @@ export default function AnalyticsPage() {
           getDocs(collectionGroup(db, 'events'))
         ]);
         if (cancelled) return;
+        // Collection-group documents also get the learner's uid from their
+        // path (users/{uid}/…), for documents written before they stored it.
+        const owned = (d) => ({ id: d.id, ownerUid: d.ref.parent.parent?.id, ...d.data() });
         setData({
           users: usersSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
-          progress: progressSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
-          engagement: engagementSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
-          certificates: certsSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
-          events: eventsSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+          progress: progressSnap.docs.map(owned),
+          engagement: engagementSnap.docs.map(owned),
+          certificates: certsSnap.docs.map(owned),
+          events: eventsSnap.docs.map(owned)
         });
       } catch (err) {
         console.error('Analytics load failed', err);
@@ -78,6 +83,7 @@ export default function AnalyticsPage() {
     () => (data ? buildMilestoneSummary(data.events, data.users.length) : null),
     [data]
   );
+  const report = useMemo(() => (data && summary ? buildReport(data, summary) : null), [data, summary]);
 
   if (allowed === null) {
     return (
@@ -118,10 +124,83 @@ export default function AnalyticsPage() {
       {loading && <p className="muted">Loading analytics…</p>}
       {error && <div className="alert alert--error">{error}</div>}
 
+      {report && <ReportingSection report={report} />}
       {milestones && <MilestoneSummary summary={milestones} />}
       {summary && <AnalyticsView summary={summary} />}
     </div>
   );
+}
+
+// Aggregated figures for the project's reports, and the files to take away.
+// Counts only: see src/lib/reportingExport.js.
+export function ReportingSection({ report }) {
+  const stamp = new Date().toISOString().slice(0, 10);
+  return (
+    <section className="analytics-section reporting-export">
+      <div className="section-head">
+        <h2>Learners and reporting export</h2>
+        <p>
+          Registrations by country, age group, employment status and sector, with module and unit
+          engagement. The files hold aggregated counts only — no names or email addresses.
+        </p>
+      </div>
+      <div className="reporting-export__actions">
+        <button
+          type="button"
+          className="btn btn--primary"
+          onClick={() => downloadFile(reportXlsx(report), XLSX_MIME, `credit-mooc-report-${stamp}.xlsx`)}
+        >
+          <Icon name="download" size={16} /> Download Excel (.xlsx)
+        </button>
+        <button
+          type="button"
+          className="btn btn--ghost"
+          onClick={() => downloadFile(reportCsv(report), 'text/csv;charset=utf-8', `credit-mooc-report-${stamp}.csv`)}
+        >
+          <Icon name="download" size={16} /> Download CSV
+        </button>
+      </div>
+      <div className="reporting-export__grid">
+        {report.breakdowns.map((b) => (
+          <div key={b.key} className="table-scroll">
+            <table className="data-table">
+              <caption>{b.title}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Answer</th>
+                  <th scope="col">Learners</th>
+                  <th scope="col">Certificates</th>
+                </tr>
+              </thead>
+              <tbody>
+                {b.rows
+                  .filter((r) => r[1] > 0 || r[0] === 'Total')
+                  .map((r) => (
+                    <tr key={r[0]} className={r[0] === 'Total' ? 'is-total' : undefined}>
+                      <td>{r[0]}</td>
+                      <td>{r[1]}</td>
+                      <td>{r[4]}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function downloadFile(content, type, fileName) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  // Some browsers read the URL after click() returns.
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
 // Presentation only — takes an already-aggregated summary. Separated from the
@@ -278,7 +357,7 @@ function downloadUnitCsv(rows) {
     [
       r.id,
       r.number,
-      `"${String(r.title).replace(/"/g, '""')}"`,
+      csvCell(r.title),
       r.moduleId,
       r.learners,
       r.visits,
@@ -290,12 +369,6 @@ function downloadUnitCsv(rows) {
       r.avgScore ?? ''
     ].join(',')
   );
-  const csv = [header.join(','), ...body].join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `credit-mooc-units-${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  const csv = `\uFEFF${[header.join(','), ...body].join('\r\n')}\r\n`;
+  downloadFile(csv, 'text/csv;charset=utf-8', `credit-mooc-units-${new Date().toISOString().slice(0, 10)}.csv`);
 }

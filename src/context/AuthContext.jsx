@@ -13,6 +13,7 @@ import {
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { auth, db, functions } from '../firebase';
+import { cleanProfile } from '../data/profileOptions';
 
 const AuthContext = createContext(null);
 
@@ -23,16 +24,21 @@ export function AuthProvider({ children }) {
   // which Firebase updates on the same User object.
   const [, setUserVersion] = useState(0);
 
-  // Register a new user, set their display name, and create a Firestore profile document.
-  const register = async (email, password, name) => {
+  // Register a new user, set their display name, and create a Firestore profile
+  // document. `profile` holds the optional reporting answers; only listed
+  // codes are kept (cleanProfile), and unanswered questions are not stored.
+  const register = async (email, password, name, profile = {}) => {
     const credential = await createUserWithEmailAndPassword(auth, email, password);
     if (name) {
       await updateProfile(credential.user, { displayName: name });
     }
+    const answers = cleanProfile(profile);
     await setDoc(doc(db, 'users', credential.user.uid), {
       email,
       name: name || '',
-      createdAt: serverTimestamp()
+      createdAt: serverTimestamp(),
+      ...answers,
+      ...(Object.keys(answers).length > 0 ? { profileUpdatedAt: serverTimestamp() } : {})
     });
     // Certificates need a verified address. A failed send must not fail the
     // registration — the dashboard offers to resend.

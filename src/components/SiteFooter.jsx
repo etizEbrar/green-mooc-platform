@@ -18,7 +18,13 @@ export default function SiteFooter() {
         {brand.partners
           .filter((p) => p.src)
           .map((p) => (
-            <img key={p.name} src={p.src} alt={p.name} title={p.name} />
+            <img
+              key={p.name}
+              className={p.stacked ? 'logo--stacked' : undefined}
+              src={p.src}
+              alt={p.name}
+              title={p.name}
+            />
           ))}
       </div>
       <div className="app-footer__inner">

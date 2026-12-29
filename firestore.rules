@@ -76,6 +76,25 @@ service cloud.firestore {
       return now is int && now >= before && now <= before + step;
     }
 
+    // An optional profile answer is untouched, removed (the learner takes it
+    // back), or one of the listed codes. Closed lists only: the aggregated
+    // export must never carry free text. Keep in step with
+    // src/data/profileOptions.js.
+    function answerOk(field, allowedValues) {
+      return !(field in changedKeys())
+        || !(field in incoming())
+        || incoming()[field] in allowedValues;
+    }
+
+    // ISO 3166-1 alpha-2 code, or one of the two non-country answers.
+    function countryOk() {
+      return !('country' in changedKeys())
+        || !('country' in incoming())
+        || (incoming().country is string
+            && (incoming().country.matches('^[A-Z]{2}$')
+                || incoming().country in ['other', 'prefer_not']));
+    }
+
     // ---- Learner profile -------------------------------------------------
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
@@ -84,14 +103,32 @@ service cloud.firestore {
 
       function validProfile() {
         let d = incoming();
-        return changedKeys().hasOnly(['email', 'name', 'createdAt', 'lastActiveAt'])
+        return changedKeys().hasOnly([
+            'email', 'name', 'createdAt', 'lastActiveAt',
+            'country', 'ageGroup', 'employmentStatus', 'sector', 'profileUpdatedAt'
+          ])
           // The profile email must be the account's own — no impersonating
           // another learner (or an admin address) in the analytics export.
           && (!('email' in changedKeys())
               || (d.email is string && d.email.lower() == request.auth.token.email.lower()))
           && (!('name' in changedKeys()) || (d.name is string && d.name.size() <= 100))
           && serverTimeOrUnchanged('createdAt')
-          && serverTimeOrUnchanged('lastActiveAt');
+          && serverTimeOrUnchanged('lastActiveAt')
+          // Optional reporting profile (coordinator's request, Dec 2026).
+          && countryOk()
+          && answerOk('ageGroup', [
+               'under_18', '18_24', '25_34', '35_44', '45_54', '55_64', '65_plus', 'prefer_not'
+             ])
+          && answerOk('employmentStatus', [
+               'student', 'employed', 'self_employed', 'business_owner', 'unemployed',
+               'retired', 'other', 'prefer_not'
+             ])
+          && answerOk('sector', [
+               'agriculture', 'manufacturing', 'energy_waste', 'construction', 'trade',
+               'transport', 'tourism', 'ict', 'finance', 'professional', 'public',
+               'education', 'health', 'culture', 'nonprofit', 'other', 'prefer_not'
+             ])
+          && serverTimeOrUnchanged('profileUpdatedAt');
       }
 
       // ---- Unit progress -------------------------------------------------

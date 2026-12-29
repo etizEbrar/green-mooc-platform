@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Icon from '../components/Icon';
+import { brand } from '../data/brand';
 
 export default function LoginPage() {
   const { login, resetPassword } = useAuth();
@@ -53,7 +54,7 @@ export default function LoginPage() {
     <div className="auth-shell">
       <div className="auth-card">
         <div className="auth-brand">
-          <span className="auth-brand__logo"><Icon name="module-1" size={34} /></span>
+          <img className="auth-brand__logo-img" src={brand.projectMark} alt="" width="57" height="48" />
           <h1 className="auth-brand__title">CREDIT MOOC</h1>
           <p className="auth-brand__tagline">Sustainable learning for tomorrow's leaders</p>
         </div>

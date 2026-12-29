@@ -1,7 +1,8 @@
-// Artwork used on the certificate. A `null` source means the file has not
-// been supplied yet: the certificate leaves that slot out entirely rather
-// than printing a broken image, so it stays presentable while assets are
-// still arriving. Drop the file into public/assets/brand/ and set the path.
+// Artwork used on the certificate, in the footer and in the navigation.
+// All files were supplied by the coordinator (S.I.S.E.R.A. Greece) in
+// December 2026, then cropped and resized for the web. A `null` source would
+// mean a file is missing: the certificate leaves that slot out entirely rather
+// than printing a broken image.
 //
 // Paths go through BASE_URL so they resolve under the GitHub Pages
 // subpath as well as at a domain root.
@@ -10,22 +11,22 @@ const asset = (file) => (file ? `${import.meta.env.BASE_URL}assets/brand/${file}
 export const brand = {
   euEmblem: asset('eu-cofunded-by-the-eu.png'),
 
-  // Awaiting artwork from the coordinator.
-  projectLogo: asset(null),
-  signature: asset(null),
+  // Mark + "credit" wordmark with dark text, for light backgrounds.
+  projectLogo: asset('credit-logo.png'),
+  // The mark alone, for the navigation bar and sign-in pages.
+  projectMark: asset('credit-mark.png'),
+
+  signature: asset('signature.png'),
   signatory: {
-    name: null, // e.g. the coordinator's full name, printed under the signature
+    name: null, // the coordinator's full name, printed under the signature once confirmed
     role: 'Project Coordinator, S.I.S.E.R.A. Greece'
   },
 
+  // `stacked` marks a logo whose name sits under its symbol: it needs more
+  // height than a side-by-side logo to print its name at a readable size.
   partners: [
     { name: 'S.I.S.E.R.A. Greece', src: asset('partner-sisera.png') },
-    // The logo published on officineuropa.eu has a white wordmark meant for
-    // dark backgrounds; it would vanish on the certificate. Awaiting a
-    // dark-text version.
-    { name: 'Officine Europa APS', src: asset(null) },
-    // 201x58, taken from mediterraneanpanorama.org: sharp on screen, too
-    // small for print. Replace with a partner-supplied file.
-    { name: 'Akdeniz Panorama Derneği', src: asset('partner-akdeniz-panorama.jpg') }
+    { name: 'Officine Europa APS', src: asset('partner-officine-europa.png') },
+    { name: 'Akdeniz Panorama Derneği', src: asset('partner-akdeniz-panorama.png'), stacked: true }
   ]
 };

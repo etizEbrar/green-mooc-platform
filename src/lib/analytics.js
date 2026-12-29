@@ -3,8 +3,8 @@
 // Pure functions over the raw Firestore documents, kept out of the page so the
 // arithmetic can be exercised without a browser or a live database.
 
-import { modules, units, totalUnitsCount } from '../data/courseData';
-import { CERTIFICATE_THRESHOLD_PERCENT } from './certificate';
+import { modules, units, totalUnitsCount } from '../data/courseData.js';
+import { CERTIFICATE_THRESHOLD_PERCENT } from './certificate.js';
 
 export const ACTIVE_WINDOW_DAYS = 30;
 

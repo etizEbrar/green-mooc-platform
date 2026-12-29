@@ -11,9 +11,13 @@ import { CERTIFICATE_THRESHOLD_PERCENT, completionStats } from '../lib/certifica
 import Icon from '../components/Icon';
 import VerifyEmailBanner from '../components/VerifyEmailBanner';
 import AccountDataSection from '../components/AccountDataSection';
+import ProfileNudge from '../components/ProfileNudge';
+import ProfileDetailsSection from '../components/ProfileDetailsSection';
+import { useLearnerProfile } from '../hooks/useLearnerProfile';
 
 export default function DashboardPage() {
   const { currentUser } = useAuth();
+  const profile = useLearnerProfile(currentUser);
   const [progress, setProgress] = useState({});
   const [loading, setLoading] = useState(true);
 
@@ -73,6 +77,7 @@ export default function DashboardPage() {
       <LearningSidebar />
       <div className="learning-content page--dashboard">
         <VerifyEmailBanner />
+        <ProfileNudge profile={profile} />
 
         <section className="hero">
           <div className="hero__text">
@@ -144,6 +149,7 @@ export default function DashboardPage() {
           )}
         </section>
 
+        <ProfileDetailsSection profile={profile} />
         <AccountDataSection />
       </div>
     </div>

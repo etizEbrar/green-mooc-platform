@@ -72,7 +72,13 @@ export default function Certificate({ cert }) {
               <span className="certificate__meta-label">Project partners</span>
               <div className="certificate__partner-logos">
                 {partnerLogos.map((p) => (
-                  <img key={p.name} src={p.src} alt={p.name} title={p.name} />
+                  <img
+                    key={p.name}
+                    className={p.stacked ? 'logo--stacked' : undefined}
+                    src={p.src}
+                    alt={p.name}
+                    title={p.name}
+                  />
                 ))}
               </div>
             </div>

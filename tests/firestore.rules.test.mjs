@@ -19,9 +19,10 @@ import {
 import {
   getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, getDocs, addDoc,
   updateDoc, deleteDoc, collection, collectionGroup, query, serverTimestamp,
-  increment, Timestamp
+  increment, Timestamp, deleteField
 } from 'firebase/firestore';
 import { probeAdmin } from '../src/lib/admins.js';
+import { PROFILE_FIELDS, PROFILE_KEYS } from '../src/data/profileOptions.js';
 
 const PROJECT = 'demo-credit';
 const AUTH_URL = 'http://127.0.0.1:9099';
@@ -83,6 +84,30 @@ test('profile: register, heartbeat, heartbeat-before-register', async () => {
     email: 'Learner.B@Example.com', name: 'Learner B', createdAt: serverTimestamp()
   }), 'register after heartbeat, mixed-case email');
   await allowed(getDoc(ref(A, 'users', A.uid)), 'read own profile');
+});
+
+test('profile: optional reporting answers', async () => {
+  // AuthContext.register with the optional answers filled in.
+  const C = await client('learner.c@example.com');
+  await allowed(setDoc(ref(C, 'users', C.uid), {
+    email: 'learner.c@example.com', name: 'Learner C', createdAt: serverTimestamp(),
+    country: 'GR', ageGroup: '25_34', employmentStatus: 'self_employed', sector: 'tourism',
+    profileUpdatedAt: serverTimestamp()
+  }), 'register with answers');
+  // lib/profile.saveProfile — every answer the form offers must be accepted,
+  // so the UI lists and firestore.rules cannot drift apart unnoticed.
+  const u = ref(A, 'users', A.uid);
+  for (const field of PROFILE_FIELDS) {
+    for (const option of field.options) {
+      await allowed(setDoc(u, { [field.key]: option.value, profileUpdatedAt: serverTimestamp() }, { merge: true }),
+        `${field.key} = ${option.value}`);
+    }
+  }
+  // Taking every answer back (the form's blank choice deletes the field).
+  const cleared = Object.fromEntries(PROFILE_KEYS.map((k) => [k, deleteField()]));
+  await allowed(setDoc(u, { ...cleared, profileUpdatedAt: serverTimestamp() }, { merge: true }), 'remove answers');
+  const after = (await getDoc(u)).data();
+  assert.deepEqual(PROFILE_KEYS.filter((k) => k in after), [], 'answers are gone');
 });
 
 test('engagement: visit, time, interactions', async () => {
@@ -189,6 +214,18 @@ test('profile tampering is refused', async () => {
   await denied(setDoc(u, { name: 'x'.repeat(101) }, { merge: true }), 'oversized name');
   await denied(setDoc(u, { createdAt: Timestamp.fromDate(new Date('2020-01-01')) }, { merge: true }), 'backdated createdAt');
   await denied(deleteDoc(u), 'delete profile');
+  // Reporting answers: closed lists only, nothing that could carry free text.
+  await denied(setDoc(u, { country: 'Greece' }, { merge: true }), 'country as a name');
+  await denied(setDoc(u, { country: 'gr' }, { merge: true }), 'lower-case country code');
+  await denied(setDoc(u, { country: 'GRC' }, { merge: true }), 'three-letter country code');
+  await denied(setDoc(u, { country: ['GR'] }, { merge: true }), 'country as a list');
+  await denied(setDoc(u, { ageGroup: '30' }, { merge: true }), 'unlisted age group');
+  await denied(setDoc(u, { employmentStatus: 'Chief of everything' }, { merge: true }), 'free-text employment');
+  await denied(setDoc(u, { sector: 42 }, { merge: true }), 'numeric sector');
+  await denied(setDoc(u, { sector: '<img src=x onerror=alert(1)>' }, { merge: true }), 'markup as sector');
+  await denied(setDoc(u, { country: 'GR', notes: 'hello' }, { merge: true }), 'unknown profile field');
+  await denied(setDoc(u, { profileUpdatedAt: Timestamp.fromDate(new Date('2020-01-01')) }, { merge: true }), 'backdated profileUpdatedAt');
+  await denied(setDoc(ref(B, 'users', A.uid), { country: 'IT' }, { merge: true }), 'answer for another learner');
 });
 
 test('engagement inflation is refused', async () => {
@@ -247,6 +284,8 @@ test('admin access needs a verified listed email', async () => {
   await allowed(getDocs(query(collectionGroup(admin.db, 'progress'))), 'verified admin collection group');
   assert.equal(await probeAdmin(admin.db), true, 'UI check: verified listed admin is an admin');
   await allowed(getDoc(ref(admin, 'users', A.uid)), 'verified admin reads a learner');
+  await allowed(getDocs(collection(admin.db, 'users')), 'verified admin lists learners (aggregated export)');
+  await denied(setDoc(ref(admin, 'users', A.uid), { country: 'GR' }, { merge: true }), 'admin cannot set a learner\'s answers');
   await denied(setDoc(ref(admin, 'users', A.uid, 'progress', '1.4'), { uid: A.uid, unitId: '1.4', completed: false }), 'admin cannot write learner data');
   await signOut(admin.auth);
 });
