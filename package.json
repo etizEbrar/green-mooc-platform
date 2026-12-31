@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:unit": "node --test tests/reporting.test.mjs",
+    "test:unit": "node --test tests/reporting.test.mjs tests/certificatePdf.test.mjs",
     "predeploy": "npm run build",
     "deploy": "npm run build && git add docs && (git diff --cached --quiet -- docs || git commit -m \"build: update GitHub Pages bundle\") && git push origin main",
     "test:rules": "firebase emulators:exec --only auth,firestore --project demo-credit \"node --test tests/firestore.rules.test.mjs\"",

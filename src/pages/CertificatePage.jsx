@@ -8,7 +8,12 @@ import { useAuth } from '../context/AuthContext';
 import { modules, units, totalUnitsCount } from '../data/courseData';
 import { CERTIFICATE_THRESHOLD_PERCENT, completionStats } from '../lib/certificate';
 import Certificate from '../components/Certificate';
-import { downloadCertificatePdf, certificateFileName } from '../lib/certificatePdf';
+import {
+  downloadCertificatePdf,
+  certificateFileName,
+  loadPdfLibraries,
+  PDF_TOOLS_UNAVAILABLE
+} from '../lib/certificatePdf';
 import VerifyEmailBanner from '../components/VerifyEmailBanner';
 import { trackCertificateDownload } from '../lib/milestones';
 import LearningSidebar from '../components/LearningSidebar';
@@ -29,6 +34,7 @@ export default function CertificatePage() {
   const [error, setError] = useState('');
   const [name, setName] = useState('');
   const [downloading, setDownloading] = useState(false);
+  const [needsReload, setNeedsReload] = useState(false);
 
   // The off-screen, fixed-width copy of the certificate that html2canvas
   // photographs. The on-page copy stays responsive for reading.
@@ -66,6 +72,13 @@ export default function CertificatePage() {
     };
   }, [currentUser]);
 
+  // Fetch the PDF tools as soon as there is a certificate to download, not
+  // on the click: a deploy in between would otherwise leave this tab asking
+  // for files that no longer exist. A failure here is reported on the click.
+  useEffect(() => {
+    if (certificate) loadPdfLibraries().catch(() => {});
+  }, [certificate]);
+
   const stats = useMemo(
     () => completionStats(progress, totalUnitsCount),
     [progress]
@@ -93,6 +106,7 @@ export default function CertificatePage() {
     if (!currentUser || !stats.eligible) return;
     setIssuing(true);
     setError('');
+    setNeedsReload(false);
     try {
       const issue = httpsCallable(functions, 'issueCertificateFn');
       const { data } = await issue({ learnerName: name });
@@ -109,6 +123,7 @@ export default function CertificatePage() {
     if (!certificate) return;
     setDownloading(true);
     setError('');
+    setNeedsReload(false);
     try {
       await downloadCertificatePdf(
         captureRef.current,
@@ -119,9 +134,16 @@ export default function CertificatePage() {
       trackCertificateDownload(currentUser?.uid, certificate.code, certificate.percent);
     } catch (err) {
       console.error('Certificate PDF generation failed', err);
-      setError(
-        'Could not build the PDF in this browser. You can still use “Print” below and choose “Save as PDF”.'
-      );
+      if (err?.code === PDF_TOOLS_UNAVAILABLE) {
+        setNeedsReload(true);
+        setError(
+          'The PDF tools could not be loaded, usually because the platform was updated while this page was open. Reload the page, then download your certificate again.'
+        );
+      } else {
+        setError(
+          'Could not build the PDF in this browser. You can still use “Print” below and choose “Save as PDF”.'
+        );
+      }
     } finally {
       setDownloading(false);
     }
@@ -152,7 +174,19 @@ export default function CertificatePage() {
         </header>
 
         <VerifyEmailBanner />
-        {error && <div className="alert alert--error no-print">{error}</div>}
+        {error && (
+          <div className="alert alert--error no-print">
+            {error}
+            {needsReload && (
+              <>
+                {' '}
+                <button type="button" className="btn btn--secondary btn--sm" onClick={() => window.location.reload()}>
+                  Reload page
+                </button>
+              </>
+            )}
+          </div>
+        )}
 
         <section className="cert-progress no-print">
           <div className="cert-progress__stat">

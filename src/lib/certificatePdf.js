@@ -20,6 +20,42 @@ export const A4_LANDSCAPE_MM = { width: 297, height: 210 };
 // file so large that older phones fail to encode it.
 const CAPTURE_SCALE = 2;
 
+// Error code for "the PDF libraries could not be loaded".
+export const PDF_TOOLS_UNAVAILABLE = 'pdf-tools-unavailable';
+
+// Loaded on demand: together these libraries are heavier than the rest of
+// the app, and most sessions never generate a certificate.
+const importPdfLibraries = () => Promise.all([import('html2canvas'), import('jspdf')]);
+
+let pdfLibraries = null;
+
+/**
+ * Load html2canvas and jsPDF once and keep them.
+ *
+ * Each deploy renames these code-split files, and GitHub Pages serves only
+ * the latest build. A tab opened before a deploy therefore asks for files
+ * that no longer exist. The certificate page calls this as soon as a
+ * certificate is shown, so the files are usually in memory before any deploy
+ * can remove them. If loading still fails, the error carries
+ * PDF_TOOLS_UNAVAILABLE so the page can ask the learner to reload instead of
+ * blaming the browser. A failure is not cached, so a later call retries.
+ *
+ * @param {() => Promise<[object, object]>} load  injectable for tests
+ * @returns {Promise<[object, object]>} the html2canvas and jspdf modules
+ */
+export function loadPdfLibraries(load = importPdfLibraries) {
+  if (!pdfLibraries) {
+    pdfLibraries = load().catch((cause) => {
+      pdfLibraries = null;
+      const error = new Error('The PDF tools could not be loaded.');
+      error.code = PDF_TOOLS_UNAVAILABLE;
+      error.cause = cause;
+      throw error;
+    });
+  }
+  return pdfLibraries;
+}
+
 /**
  * Build the certificate PDF without saving it.
  *
@@ -35,12 +71,7 @@ export async function buildCertificatePdf(element) {
     throw new Error('Certificate template is not mounted yet.');
   }
 
-  // Loaded on demand: together these libraries are heavier than the rest of
-  // the app, and most sessions never generate a certificate.
-  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-    import('html2canvas'),
-    import('jspdf')
-  ]);
+  const [{ default: html2canvas }, { jsPDF }] = await loadPdfLibraries();
 
   // Without this the capture can happen while Inter is still loading, and the
   // PDF silently falls back to a system font with different metrics.
