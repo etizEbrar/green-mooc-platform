@@ -104,9 +104,11 @@ export default function PrivacyPage() {
             <ul>
               <li>
                 <strong>Google Firebase</strong> (Authentication, Cloud Firestore, Cloud
-                Functions). Learning data is stored in Google&rsquo;s European data centres;
-                Google may process some account data outside the EU under its data processing
-                terms.
+                Functions). Your profile, answers, progress and certificate are stored in
+                Google&rsquo;s European data centres, and the certificate functions run in the
+                EU. Sign-in (Firebase Authentication, which holds your name, email address and
+                hashed password) is run by Google from data centres in the United States, under
+                Google&rsquo;s data processing terms.
               </li>
               <li>
                 <strong>Google reCAPTCHA</strong> checks that requests come from the real website.
