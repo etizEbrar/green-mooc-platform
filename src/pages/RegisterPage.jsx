@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import Icon from '../components/Icon';
 import ProfileFields, { ProfilePurpose } from '../components/ProfileFields';
 import { brand } from '../data/brand';
+import { MIN_AGE } from '../data/privacy';
 
 // Matches the password policy enforced by Firebase Auth for new passwords.
 const MIN_PASSWORD = 8;
@@ -15,6 +16,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [answers, setAnswers] = useState({});
+  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -27,6 +29,10 @@ export default function RegisterPage() {
     }
     if (password !== confirm) {
       setError('Passwords do not match.');
+      return;
+    }
+    if (!agreed) {
+      setError(`Please confirm that you are at least ${MIN_AGE} and have read the privacy notice.`);
       return;
     }
     setSubmitting(true);
@@ -109,6 +115,22 @@ export default function RegisterPage() {
               idPrefix="register"
             />
           </fieldset>
+          <label className="consent-check">
+            <input
+              type="checkbox"
+              required
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+              disabled={submitting}
+            />
+            <span>
+              I am at least {MIN_AGE} years old and I have read the{' '}
+              <Link to="/privacy" target="_blank" rel="noopener">
+                privacy notice
+              </Link>
+              .
+            </span>
+          </label>
           <button type="submit" className="btn btn--primary btn--block" disabled={submitting}>
             {submitting ? 'Creating account…' : 'Create account'}
           </button>

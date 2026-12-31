@@ -23,6 +23,12 @@ import {
 } from 'firebase/firestore';
 import { probeAdmin } from '../src/lib/admins.js';
 import { PROFILE_FIELDS, PROFILE_KEYS } from '../src/data/profileOptions.js';
+import { readFileSync } from 'node:fs';
+
+// The first address in adminEmails(), read from the rules themselves so the
+// admin tests follow the list instead of a copy of it.
+const ADMIN_EMAIL = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
+  .match(/function adminEmails\(\)[\s\S]*?'([^']+)'/)[1];
 
 const PROJECT = 'demo-credit';
 const AUTH_URL = 'http://127.0.0.1:9099';
@@ -210,7 +216,7 @@ test('IDOR: another learner\'s data is closed', async () => {
 test('profile tampering is refused', async () => {
   const u = ref(A, 'users', A.uid);
   await denied(setDoc(u, { role: 'admin' }, { merge: true }), 'add role field');
-  await denied(setDoc(u, { email: 'admin@example.org' }, { merge: true }), 'claim another email');
+  await denied(setDoc(u, { email: ADMIN_EMAIL }, { merge: true }), 'claim the admin email');
   await denied(setDoc(u, { name: 'x'.repeat(101) }, { merge: true }), 'oversized name');
   await denied(setDoc(u, { createdAt: Timestamp.fromDate(new Date('2020-01-01')) }, { merge: true }), 'backdated createdAt');
   await denied(deleteDoc(u), 'delete profile');
@@ -267,7 +273,7 @@ test('signed-out visitors get nothing', async () => {
 });
 
 test('admin access needs a verified listed email', async () => {
-  const admin = await client('admin@example.org');
+  const admin = await client(ADMIN_EMAIL);
   await denied(getDocs(query(collectionGroup(admin.db, 'progress'))), 'unverified admin email');
   // The web app's own check (src/lib/admins.js) must agree with the rules.
   assert.equal(await probeAdmin(admin.db), false, 'UI check: unverified admin is not an admin');

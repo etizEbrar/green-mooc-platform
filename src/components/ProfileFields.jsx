@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { PROFILE_FIELDS } from '../data/profileOptions';
 
 // The four optional reporting questions, used on the sign-up form and on the
@@ -38,7 +39,12 @@ export function ProfilePurpose() {
       All optional, and each one has a &ldquo;Prefer not to say&rdquo; answer. The CREDIT project
       uses them only as totals, such as the number of learners per country, in its reports to the
       Erasmus+ programme. They are never published or reported with your name, and you can change
-      or remove them on your dashboard at any time.
+      or remove them on your dashboard at any time. See the{' '}
+      {/* New tab, so a half-filled registration form is not lost. */}
+      <Link to="/privacy" target="_blank" rel="noopener">
+        privacy notice
+      </Link>
+      .
     </p>
   );
 }

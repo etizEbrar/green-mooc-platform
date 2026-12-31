@@ -22,10 +22,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Accounts that may open /analytics and download the reporting export.
+    // An address only counts once its owner has verified it (isAdmin).
     function adminEmails() {
-      // TODO: replace with the consortium's real administrator accounts.
       return [
-        'admin@example.org'
+        'safiyeebraretiz@gmail.com'
       ];
     }
 

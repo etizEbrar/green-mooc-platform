@@ -8,6 +8,7 @@ import ScrollToTop from './components/ScrollToTop';
 
 import AboutPage from './pages/AboutPage';
 import VerifyPage from './pages/VerifyPage';
+import PrivacyPage from './pages/PrivacyPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
@@ -46,6 +47,7 @@ export default function App() {
               stays outside ProtectedRoute. */}
           <Route path="/verify" element={<VerifyPage />} />
           <Route path="/verify/:code" element={<VerifyPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
 
           <Route
             path="/login"

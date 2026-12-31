@@ -64,6 +64,9 @@ export default function SiteFooter() {
             <li>
               <Link to="/verify">Verify a certificate</Link>
             </li>
+            <li>
+              <Link to="/privacy">Privacy notice</Link>
+            </li>
           </ul>
         </div>
 
